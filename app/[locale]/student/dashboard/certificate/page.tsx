@@ -120,7 +120,6 @@ export default function StudentCertificatePage() {
           <h2 className="font-black text-slate-900 dark:text-white text-sm mb-3">Faol sertifikatlar</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {validCerts.map((cert) => {
-              const colors = courseColors.wd;
               return (
                 <div
                   key={cert.id}

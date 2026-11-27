@@ -175,9 +175,13 @@ CREATE TABLE certificates (
     id SERIAL PRIMARY KEY,
     student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
     course_id INTEGER REFERENCES courses(id) ON DELETE CASCADE,
-    certificate_url TEXT NOT NULL,
-    issue_date DATE DEFAULT CURRENT_DATE,
-    UNIQUE(student_id, course_id)
+    group_id INTEGER REFERENCES groups(id) ON DELETE SET NULL,
+    mentor_id INTEGER REFERENCES mentors(id) ON DELETE SET NULL,
+    certificate_number TEXT,
+    full_name_at_issue TEXT,
+    course_title_at_issue TEXT,
+    certificate_url TEXT,
+    issue_date DATE DEFAULT CURRENT_DATE
 );
 
 CREATE TABLE reviews (
@@ -223,3 +227,13 @@ ALTER TABLE homework_submissions DISABLE ROW LEVEL SECURITY;
 ALTER TABLE game_results DISABLE ROW LEVEL SECURITY;
 ALTER TABLE certificates DISABLE ROW LEVEL SECURITY;
 ALTER TABLE payments DISABLE ROW LEVEL SECURITY;
+
+-- RPC function to safely increment student points
+CREATE OR REPLACE FUNCTION increment_student_points(student_id INT, points INT)
+RETURNS VOID AS $$
+BEGIN
+    UPDATE students
+    SET total_points = COALESCE(total_points, 0) + points
+    WHERE id = student_id;
+END;
+$$ LANGUAGE plpgsql;

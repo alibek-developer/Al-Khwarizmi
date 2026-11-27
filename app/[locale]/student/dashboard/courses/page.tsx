@@ -10,6 +10,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import { courseApi, type Material } from "@/lib/api";
 
 const courseGradients: Record<number, string> = {
@@ -18,12 +19,19 @@ const courseGradients: Record<number, string> = {
   3: "from-blue-500 to-indigo-600",
 };
 
+type GroupMember = {
+  id: number;
+  first_name: string;
+  last_name: string;
+}
+
 export default function StudentCoursesPage() {
   const [courses, setCourses] = useState<any[]>([]);
   const [selectedCourse, setSelectedCourse] = useState<any | null>(null);
   const [activeTab, setActiveTab] = useState<"lessons" | "materials">("lessons");
   const [loading, setLoading] = useState(true);
   const [courseMaterials, setCourseMaterials] = useState<Material[]>([]);
+  const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
 
   useEffect(() => {
     const fetchCourses = async () => {
@@ -50,6 +58,14 @@ export default function StudentCoursesPage() {
       try {
         const data = await courseApi.getByGroupId(selectedCourse.groups.id);
         setCourseMaterials(data.materials || []);
+
+        // Guruh a'zolarini yuklash
+        const { data: enrollments } = await supabase
+          .from('group_enrollments')
+          .select('students(id, first_name, last_name)')
+          .eq('group_id', selectedCourse.groups.id);
+        const members = (enrollments || []).map((e: any) => e.students).filter(Boolean);
+        setGroupMembers(members);
       } catch (error) {
         console.error("Failed to fetch course details:", error);
       }
@@ -233,8 +249,15 @@ export default function StudentCoursesPage() {
                               {material.file_url ? "Fayl" : "Havola"}
                             </p>
                           </div>
-                          <button className="px-3 py-1.5 rounded-lg bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-[11px] font-bold hover:bg-blue-200 dark:hover:bg-blue-500/30 transition-colors">
-                            Yuklab olish
+                          <button
+                            onClick={() => {
+                              const url = material.file_url || material.link_url;
+                              if (url) window.open(url, "_blank", "noopener,noreferrer");
+                            }}
+                            disabled={!material.file_url && !material.link_url}
+                            className="px-3 py-1.5 rounded-lg bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-[11px] font-bold hover:bg-blue-200 dark:hover:bg-blue-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {material.file_url ? "Yuklab olish" : "Ochish"}
                           </button>
                         </div>
                       ))
@@ -288,10 +311,24 @@ export default function StudentCoursesPage() {
                 <h3 className="font-black text-slate-900 dark:text-white text-sm mb-4">
                   Guruh a&apos;zolari
                 </h3>
-                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-3">
                   <Users className="w-4 h-4" />
-                  <span>0 ta talaba</span>
+                  <span>{groupMembers.length} ta talaba</span>
                 </div>
+                {groupMembers.length > 0 && (
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {groupMembers.map((member) => (
+                      <div key={member.id} className="flex items-center gap-2.5 text-xs">
+                        <div className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-[10px] text-slate-600 dark:text-slate-300">
+                          {member.first_name?.[0]}{member.last_name?.[0]}
+                        </div>
+                        <span className="text-slate-700 dark:text-slate-300 font-medium truncate">
+                          {member.first_name} {member.last_name}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
