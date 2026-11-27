@@ -104,13 +104,13 @@ After running `schema.sql`, you can log in with:
 ### Admin Panel (`/admin/login`)
 ```
 Email:    inoqdost@gmail.com
-Password: itpark1 2
+Password: itpark1
 ```
 
 ### Student Panel (`/student/login`)
 ```
 Email:    student@itpark.uz
-Password: itpark1 2
+Password: itpark1
 ```
 
 > **Important:** Change these credentials immediately after your first login.
